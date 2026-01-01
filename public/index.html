@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restaurant Chatbot</title>
+  </head>
+
+  <body>
+    <h2>Restaurant AI Assistant</h2>
+
+    <div id="chat">
+      <p>
+        <strong>Bot:</strong> Hello! I'm your restaurant assistant. Ask me about
+        our breakfast, lunch, or dinner menu!
+      </p>
+    </div>
+
+    <hr />
+
+    <input
+      type="text"
+      id="userInput"
+      placeholder="Ask me: What's on the dinner menu?"
+      onkeypress="if(event.key === 'Enter') sendMessage()"
+      size="50"
+    />
+
+    <button id="sendBtn" onclick="sendMessage()">Send</button>
+
+    <script>
+      const chatDiv = document.getElementById("chat");
+      const inputField = document.getElementById("userInput");
+      const sendBtn = document.getElementById("sendBtn");
+
+      async function sendMessage() {
+        const input = inputField.value.trim();
+
+        if (!input) return;
+
+        // Disable input while processing
+        inputField.disabled = true;
+        sendBtn.disabled = true;
+
+        // Add user message
+        addMessage("user", input);
+        inputField.value = "";
+
+        // Show loading
+        const loadingId = addMessage("bot", "Thinking...", true);
+
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ input }),
+          });
+
+          const data = await res.json();
+
+          // Remove loading message
+          document.getElementById(loadingId)?.remove();
+
+          // Add bot response
+          addMessage("bot", data.output || "Sorry, I couldn't process that.");
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById(loadingId)?.remove();
+          addMessage(
+            "bot",
+            "Sorry, there was an error connecting to the server."
+          );
+        } finally {
+          // Re-enable input
+          inputField.disabled = false;
+          sendBtn.disabled = false;
+          inputField.focus();
+        }
+      }
+
+      function addMessage(sender, text, isLoading = false) {
+        const messageDiv = document.createElement("p");
+
+        const id = "msg-" + Date.now();
+        messageDiv.id = id;
+
+        const label = sender === "user" ? "You" : "Bot";
+
+        messageDiv.innerHTML = `<strong>${label}:</strong> ${text}`;
+
+        chatDiv.appendChild(messageDiv);
+
+        return id;
+      }
+
+      // Focus input on load
+      inputField.focus();
+    </script>
+  </body>
+</html>
